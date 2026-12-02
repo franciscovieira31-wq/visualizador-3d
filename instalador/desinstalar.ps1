@@ -4,7 +4,7 @@ $clsid = '{96af3bea-6c7d-4126-8ea1-a347e5b20d2f}'
 $exts  = '.glb', '.gltf', '.stl', '.obj', '.fbx', '.ply', '.3mf', '.dae', '.kmz', '.usdz', '.usd', '.usda', '.usdc', '.3ds', '.wrl', '.vrml', '.3dm', '.amf', '.lwo', '.vox', '.pcd', '.xyz', '.gcode', '.gco', '.step', '.stp', '.iges', '.igs', '.brep', '.brp', '.ifc', '.splat', '.ksplat', '.spz'
 $shellexPreview = '{8895b1c6-b41f-4c1c-a562-0d564250836f}'
 
-Get-Process prevhost -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+Get-Process prevhost, Visualizador3D.Host -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
 Start-Sleep -Milliseconds 400
 
 $destino = Join-Path $env:LOCALAPPDATA 'Programs\Visualizador3D'

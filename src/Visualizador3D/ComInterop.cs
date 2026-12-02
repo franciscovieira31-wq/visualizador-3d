@@ -63,24 +63,4 @@ namespace Visualizador3D
         void GetWindow(out IntPtr phwnd);
         void ContextSensitiveHelp([MarshalAs(UnmanagedType.Bool)] bool fEnterMode);
     }
-
-    internal static class Native
-    {
-        [DllImport("user32.dll")] public static extern IntPtr SetParent(IntPtr child, IntPtr parent);
-        [DllImport("user32.dll")] public static extern IntPtr GetFocus();
-
-        [DllImport("shell32.dll")]
-        public static extern int SHGetKnownFolderPath([MarshalAs(UnmanagedType.LPStruct)] Guid rfid, uint flags, IntPtr token, out IntPtr path);
-
-        public static string LocalAppDataLow()
-        {
-            var id = new Guid("A520A1A4-1780-4FF6-BD18-167343C5AF16");
-            if (SHGetKnownFolderPath(id, 0, IntPtr.Zero, out var p) == 0)
-            {
-                try { return Marshal.PtrToStringUni(p); }
-                finally { Marshal.FreeCoTaskMem(p); }
-            }
-            return Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-        }
-    }
 }

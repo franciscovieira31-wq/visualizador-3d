@@ -14,7 +14,7 @@ if (-not (Test-Path (Join-Path $origem 'Visualizador3D.dll'))) {
 }
 
 # Fecha prévias abertas para liberar os arquivos
-Get-Process prevhost -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+Get-Process prevhost, Visualizador3D.Host -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
 Start-Sleep -Milliseconds 400
 
 # Copia o programa

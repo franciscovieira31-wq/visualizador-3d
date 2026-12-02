@@ -29,14 +29,16 @@ jobs:
           dotnet-version: 8.0.x
 
       - name: Previsualizador (C#)
-        run: dotnet build src/Visualizador3D/Visualizador3D.csproj -c Release -o out
+        run: |
+          dotnet build src/Visualizador3D/Visualizador3D.csproj -c Release -o out
+          dotnet build src/Visualizador3D.Host/Visualizador3D.Host.csproj -c Release -o out
 
       - name: Montar pacote
         shell: pwsh
         run: |
           $p = 'pacote/Visualizador3D'
           New-Item -ItemType Directory -Force "$p/programa/viewer", "$p/instalador" | Out-Null
-          Copy-Item out/Visualizador3D.dll, out/Microsoft.Web.WebView2.Core.dll, out/Microsoft.Web.WebView2.WinForms.dll "$p/programa/"
+          Copy-Item out/Visualizador3D.dll, out/Visualizador3D.Host.exe, out/Microsoft.Web.WebView2.Core.dll, out/Microsoft.Web.WebView2.WinForms.dll "$p/programa/"
           $loader = Get-ChildItem "$env:USERPROFILE/.nuget/packages/microsoft.web.webview2" -Recurse -Filter WebView2Loader.dll | Where-Object { $_.FullName -match 'win-x64' } | Select-Object -First 1
           Copy-Item $loader.FullName "$p/programa/"
           Copy-Item viewer/dist/* "$p/programa/viewer/" -Recurse
