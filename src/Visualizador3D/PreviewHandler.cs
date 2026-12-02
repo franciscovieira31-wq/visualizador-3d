@@ -33,6 +33,8 @@ namespace Visualizador3D
 
         static PreviewHandler()
         {
+            Log("Carregado de " + InstallDir + " (versão " + typeof(PreviewHandler).Assembly.GetName().Version + ")");
+            AppDomain.CurrentDomain.UnhandledException += (s, e) => Log("ERRO não tratado: " + e.ExceptionObject);
             // O processo anfitrião (prevhost.exe) fica em outra pasta: as DLLs vizinhas precisam ser achadas aqui.
             AppDomain.CurrentDomain.AssemblyResolve += (s, e) =>
             {
@@ -50,11 +52,16 @@ namespace Visualizador3D
         private WebView2 _web;
 
         // ---------- IInitializeWithFile ----------
-        public void Initialize(string pszFilePath, uint grfMode) => _filePath = pszFilePath;
+        public void Initialize(string pszFilePath, uint grfMode)
+        {
+            _filePath = pszFilePath;
+            Log("Initialize: " + pszFilePath);
+        }
 
         // ---------- IPreviewHandler ----------
         public void SetWindow(IntPtr hwnd, ref RECT rect)
         {
+            Log("SetWindow " + rect.Left + "," + rect.Top + "," + rect.Right + "," + rect.Bottom);
             _parent = hwnd;
             _bounds = rect.ToRectangle();
             if (_host != null)
@@ -72,6 +79,13 @@ namespace Visualizador3D
 
         public void DoPreview()
         {
+            try { DoPreviewCore(); }
+            catch (Exception ex) { Log("DoPreview ERRO: " + ex); ShowError(ex); }
+        }
+
+        private void DoPreviewCore()
+        {
+            Log("DoPreview (thread " + Thread.CurrentThread.ManagedThreadId + ", " + Thread.CurrentThread.GetApartmentState() + ")");
             // O prevhost.exe não instala um contexto de sincronização: sem isto, o "await" voltaria
             // em outra thread e o WebView2 falharia em silêncio (painel escuro e vazio).
             if (!(SynchronizationContext.Current is WindowsFormsSynchronizationContext))
@@ -128,7 +142,9 @@ namespace Visualizador3D
                 CoreWebView2Environment.SetLoaderDllFolderPath(InstallDir);
                 var dataDir = Path.Combine(Native.LocalAppDataLow(), "Visualizador3D", "WebView2");
                 Directory.CreateDirectory(dataDir);
+                Log("Criando WebView2 em " + dataDir);
                 var env = await CoreWebView2Environment.CreateAsync(null, dataDir);
+                Log("Ambiente WebView2 " + env.BrowserVersionString);
 
                 _web = new WebView2 { Dock = DockStyle.Fill, DefaultBackgroundColor = Color.FromArgb(28, 31, 38) };
                 _host.Controls.Add(_web);
@@ -156,6 +172,7 @@ namespace Visualizador3D
                 };
                 core.NavigationCompleted += (o, e) =>
                 {
+                    Log("NavigationCompleted ok=" + e.IsSuccess + " status=" + e.WebErrorStatus);
                     if (e.IsSuccess) RemoveMessage();
                     else ShowMessage("Não foi possível abrir a prévia 3D (" + e.WebErrorStatus + ").");
                 };
@@ -167,10 +184,12 @@ namespace Visualizador3D
                 var url = "https://" + AppHost + "/viewer.html?src=" + Uri.EscapeDataString(src)
                           + "&name=" + Uri.EscapeDataString(name)
                           + "&tema=" + (WindowsUsesLightTheme() ? "claro" : "escuro");
+                Log("Navigate " + url);
                 core.Navigate(url);
             }
             catch (Exception ex)
             {
+                Log("ShowAsync ERRO: " + ex);
                 ShowError(ex);
             }
         }
@@ -186,6 +205,19 @@ namespace Visualizador3D
         }
 
         private Label _msg;
+
+        internal static void Log(string text)
+        {
+            try
+            {
+                var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Visualizador3D");
+                Directory.CreateDirectory(dir);
+                var f = Path.Combine(dir, "log.txt");
+                if (File.Exists(f) && new FileInfo(f).Length > 200_000) File.Delete(f);
+                File.AppendAllText(f, DateTime.Now.ToString("HH:mm:ss.fff") + "  " + text + Environment.NewLine);
+            }
+            catch { }
+        }
 
         private void OnUi(Action a)
         {
