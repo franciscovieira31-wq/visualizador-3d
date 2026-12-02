@@ -62,7 +62,7 @@ namespace Visualizador3D
             ShowInTaskbar = false;
             StartPosition = FormStartPosition.Manual;
             BackColor = Fundo;
-            Bounds = rect;
+            Bounds = rect.Width > 0 && rect.Height > 0 ? rect : new Rectangle(0, 0, 10, 10);
 
             _msg = new Label
             {
@@ -76,8 +76,18 @@ namespace Visualizador3D
             Controls.Add(_msg);
 
             // fecha sozinho se o painel do Explorador sumir
-            _vigia = new Timer { Interval = 1000 };
-            _vigia.Tick += (s, e) => { if (!Native.IsWindow(_parent)) Close(); };
+            // Acompanha o painel do Explorador: fecha se ele sumir e ocupa sempre o painel inteiro
+            // (o Explorador costuma avisar o tamanho só depois, então medimos nós mesmos).
+            _vigia = new Timer { Interval = 200 };
+            _vigia.Tick += (s, e) =>
+            {
+                if (!Native.IsWindow(_parent)) { Close(); return; }
+                if (Native.GetClientRect(_parent, out var r))
+                {
+                    var alvo = new Rectangle(0, 0, r.Right - r.Left, r.Bottom - r.Top);
+                    if (alvo.Width > 0 && alvo.Height > 0 && Bounds != alvo) Bounds = alvo;
+                }
+            };
             _vigia.Start();
         }
 
