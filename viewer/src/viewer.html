@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- Visualizador 3D — Copyright (c) 2026 Antonio Vieira. Todos os direitos reservados. Veja LICENSE. -->
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
@@ -27,6 +28,7 @@
   #status { position: fixed; inset: 0; display: grid; place-items: center; text-align: center; white-space: pre-line; font-size: 13px; color: var(--sub); pointer-events: none; padding: 20px; }
   #status[hidden] { display: none; }
   #status.erro { color: #ff7b7b; }
+  #autor { position: fixed; right: 8px; bottom: 4px; font-size: 9px; color: var(--sub); opacity: .45; pointer-events: none; }
 </style>
 </head>
 <body data-tema="escuro">
@@ -41,6 +43,7 @@
     <button id="btnAnim" title="Tocar/pausar animação" hidden><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg></button>
     <button id="btnTema" title="Fundo claro/escuro"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z"/></svg></button>
   </div>
+  <div id="autor">© 2026 Antonio Vieira</div>
   <script type="module" src="viewer.js"></script>
 </body>
 </html>

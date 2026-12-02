@@ -1,5 +1,7 @@
 VISUALIZADOR 3D
 ===============
+Copyright (c) 2026 Antonio Vieira. Todos os direitos reservados.
+Uso somente com autorização do autor. Veja o arquivo LICENSE.
 
 Mostra modelos 3D no painel de visualização do Explorador de Arquivos:
 clique UMA vez no arquivo e o modelo aparece do lado direito, girando.

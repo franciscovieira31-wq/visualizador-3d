@@ -1,4 +1,5 @@
-﻿# Visualizador 3D - remoção
+﻿# Visualizador 3D — Copyright (c) 2026 Antonio Vieira. Todos os direitos reservados. Veja LICENSE.
+# Visualizador 3D - remoção
 $clsid = '{96af3bea-6c7d-4126-8ea1-a347e5b20d2f}'
 $exts  = '.glb', '.gltf', '.stl', '.obj', '.fbx', '.ply', '.3mf', '.dae'
 $shellexPreview = '{8895b1c6-b41f-4c1c-a562-0d564250836f}'

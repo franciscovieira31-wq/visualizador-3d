@@ -1,0 +1,22 @@
+AVISOS DE TERCEIROS — Visualizador 3D
+
+O Visualizador 3D usa os componentes abaixo. Cada um continua sob a sua própria
+licença, e os avisos exigidos são mantidos junto com o programa.
+
+1) three.js (inclui os carregadores GLTF, STL, OBJ, FBX, PLY, 3MF, Collada e os
+   decodificadores Draco, Basis/KTX2 e Meshopt)
+   Licença MIT — Copyright © 2010-2026 three.js authors
+   Texto completo: programa/viewer/LICENSE-three.txt
+   https://github.com/mrdoob/three.js
+
+2) Microsoft Edge WebView2 SDK (Microsoft.Web.WebView2.Core.dll,
+   Microsoft.Web.WebView2.WinForms.dll, WebView2Loader.dll)
+   Copyright © Microsoft Corporation. Redistribuído conforme os termos de
+   licença do SDK do WebView2 (BSD-3-Clause).
+   https://www.nuget.org/packages/Microsoft.Web.WebView2
+
+3) Decodificador Draco — Copyright © Google LLC. Licença Apache 2.0.
+   https://github.com/google/draco
+
+4) Basis Universal — Copyright © Binomial LLC. Licença Apache 2.0.
+   https://github.com/BinomialLLC/basis_universal

@@ -41,7 +41,8 @@ jobs:
           Copy-Item $loader.FullName "$p/programa/"
           Copy-Item viewer/dist/* "$p/programa/viewer/" -Recurse
           Copy-Item instalador/*.ps1 "$p/instalador/"
-          Copy-Item instalar.cmd, desinstalar.cmd, LEIA-ME.txt $p
+          Copy-Item instalar.cmd, desinstalar.cmd, LEIA-ME.txt, LICENSE, AVISOS-DE-TERCEIROS.txt $p
+          Copy-Item LICENSE, AVISOS-DE-TERCEIROS.txt "$p/programa/"
           Compress-Archive -Path $p -DestinationPath Visualizador3D.zip -Force
           Get-ChildItem $p -Recurse | Select-Object FullName, Length
 

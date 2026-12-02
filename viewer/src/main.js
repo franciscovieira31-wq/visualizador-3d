@@ -1,3 +1,6 @@
+// Visualizador 3D — Copyright (c) 2026 Antonio Vieira. Todos os direitos reservados.
+// Software proprietário: proibido copiar, modificar ou distribuir sem autorização. Veja LICENSE.
+
 // Visualizador 3D — motor de visualização (three.js)
 // Abre GLB, GLTF, STL, OBJ (+MTL), FBX, PLY, 3MF e DAE.
 import * as THREE from 'three';

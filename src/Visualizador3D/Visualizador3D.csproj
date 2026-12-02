@@ -9,6 +9,9 @@
     <FileVersion>1.0.0.0</FileVersion>
     <Version>1.0.0</Version>
     <Product>Visualizador 3D</Product>
+    <Company>Antonio Vieira</Company>
+    <Authors>Antonio Vieira</Authors>
+    <Copyright>Copyright (c) 2026 Antonio Vieira. Todos os direitos reservados.</Copyright>
     <Description>Prévia 3D no painel de visualização do Explorador de Arquivos</Description>
     <LangVersion>latest</LangVersion>
     <GenerateAssemblyInfo>true</GenerateAssemblyInfo>

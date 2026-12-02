@@ -1,5 +1,7 @@
 # Visualizador 3D
 
+> **Software proprietário.** Copyright (c) 2026 Antonio Vieira. Todos os direitos reservados. É proibido copiar, modificar, distribuir ou vender sem autorização por escrito. Veja [LICENSE](LICENSE).
+
 Prévia 3D no **painel de visualização do Explorador de Arquivos do Windows**. Clique **uma vez** num arquivo 3D e o modelo aparece do lado direito, girando. Dá para rodar, aproximar e mover com o mouse, sem abrir nenhum programa.
 
 **Formatos:** GLB, GLTF, STL, OBJ (+MTL), FBX, PLY, 3MF, DAE. Também abre GLB comprimido com Draco, Meshopt e texturas KTX2.
@@ -32,3 +34,7 @@ A barra de botões embaixo tem: girar sozinho, centralizar, ver malha (wireframe
 - O GitHub Actions compila tudo no Windows e publica o ZIP em **Releases** a cada atualização.
 
 Requer Windows 10 ou 11 (64 bits) e o Microsoft Edge WebView2 Runtime, que já vem no Windows 11.
+
+## Licença
+
+Este projeto é **proprietário (todos os direitos reservados)**. Veja [LICENSE](LICENSE). Os componentes de terceiros (three.js, WebView2, Draco, Basis) continuam com as licenças deles, listadas em [AVISOS-DE-TERCEIROS.txt](AVISOS-DE-TERCEIROS.txt).

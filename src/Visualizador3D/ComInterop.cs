@@ -1,3 +1,6 @@
+// Visualizador 3D — Copyright (c) 2026 Antonio Vieira. Todos os direitos reservados.
+// Software proprietário: proibido copiar, modificar ou distribuir sem autorização. Veja LICENSE.
+
 using System;
 using System.Runtime.InteropServices;
 

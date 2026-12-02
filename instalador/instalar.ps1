@@ -1,4 +1,5 @@
-﻿# Visualizador 3D - instalação por usuário (não precisa de administrador)
+﻿# Visualizador 3D — Copyright (c) 2026 Antonio Vieira. Todos os direitos reservados. Veja LICENSE.
+# Visualizador 3D - instalação por usuário (não precisa de administrador)
 $ErrorActionPreference = 'Stop'
 $clsid   = '{96af3bea-6c7d-4126-8ea1-a347e5b20d2f}'
 $nome    = 'Visualizador 3D'
@@ -23,6 +24,7 @@ Copy-Item (Join-Path $origem '*') $destino -Recurse -Force
 New-Item -ItemType Directory -Force -Path (Join-Path $destino 'instalador') | Out-Null
 Copy-Item (Join-Path $PSScriptRoot 'desinstalar.ps1') (Join-Path $destino 'instalador') -Force
 Copy-Item (Join-Path $pacote 'desinstalar.cmd') $destino -Force
+foreach ($f in 'LICENSE', 'AVISOS-DE-TERCEIROS.txt') { $a = Join-Path $pacote $f; if (Test-Path $a) { Copy-Item $a $destino -Force } }
 Get-ChildItem $destino -Recurse -File | Unblock-File
 
 # Registra o previsualizador (HKCU)

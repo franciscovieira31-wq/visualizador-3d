@@ -1,0 +1,42 @@
+LICENÇA DE SOFTWARE PROPRIETÁRIO — TODOS OS DIREITOS RESERVADOS
+
+Visualizador 3D
+Copyright (c) 2026 Antonio Vieira. Todos os direitos reservados.
+
+Este software, incluindo o código-fonte, o código compilado, o visualizador,
+os scripts de instalação, a documentação e a identidade visual (o "Software"),
+é propriedade exclusiva de Antonio Vieira (o "Autor") e é protegido pela
+Lei de Direitos Autorais (Lei nº 9.610/98), pela Lei de Software
+(Lei nº 9.609/98) e pelos tratados internacionais de direito autoral.
+
+1. USO PERMITIDO
+   Somente o Autor e as pessoas expressamente autorizadas por ele, por escrito,
+   podem instalar e usar o Software, nos termos dessa autorização.
+
+2. É PROIBIDO, sem autorização prévia e por escrito do Autor:
+   a) copiar, reproduzir ou distribuir o Software, no todo ou em parte;
+   b) modificar, adaptar, traduzir ou criar obras derivadas;
+   c) vender, alugar, sublicenciar, emprestar ou explorar comercialmente;
+   d) fazer engenharia reversa, descompilar ou desmontar o código compilado,
+      salvo nos casos expressamente permitidos pela lei;
+   e) publicar o código-fonte ou disponibilizá-lo a terceiros;
+   f) remover ou alterar avisos de autoria, de direitos autorais ou esta licença.
+
+3. Nenhum direito é concedido além do que está escrito acima. Ter acesso ao
+   repositório ou a uma cópia do Software não transfere nenhuma propriedade
+   nem licença de uso.
+
+4. COMPONENTES DE TERCEIROS
+   O Software usa componentes de terceiros sob suas próprias licenças
+   (listados em AVISOS-DE-TERCEIROS.txt). Esta licença não altera os direitos
+   desses componentes; ela cobre apenas o trabalho original do Autor.
+
+5. SEM GARANTIA
+   O Software é fornecido "no estado em que se encontra", sem garantias de
+   qualquer tipo. O Autor não se responsabiliza por danos decorrentes do uso.
+
+6. Qualquer violação desta licença encerra automaticamente qualquer
+   autorização concedida e sujeita o infrator às medidas legais cabíveis,
+   inclusive pedidos de remoção (DMCA) em plataformas como o GitHub.
+
+Para pedir autorização de uso ou licença comercial, entre em contato com o Autor.
