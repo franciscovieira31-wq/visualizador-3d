@@ -7,16 +7,22 @@ $shellexPreview = '{8895b1c6-b41f-4c1c-a562-0d564250836f}'
 Get-Process prevhost -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
 Start-Sleep -Milliseconds 400
 
-foreach ($e in $exts) {
-    foreach ($raiz in "HKCU:\Software\Classes\$e", "HKCU:\Software\Classes\SystemFileAssociations\$e") {
-        $k = "$raiz\shellex\$shellexPreview"
-        if ((Get-ItemProperty $k -ErrorAction SilentlyContinue).'(default)' -eq $clsid) { Remove-Item $k -Force -ErrorAction SilentlyContinue }
-    }
+$destino = Join-Path $env:LOCALAPPDATA 'Programs\Visualizador3D'
+$backup  = 'HKCU:\Software\Visualizador3D\Backup'
+$chaves = @()
+$lista = Join-Path $destino 'chaves.txt'
+if (Test-Path $lista) { $chaves += Get-Content $lista }
+foreach ($e in $exts) { $chaves += "HKCU:\Software\Classes\$e\shellex\$shellexPreview", "HKCU:\Software\Classes\SystemFileAssociations\$e\shellex\$shellexPreview" }
+foreach ($k in ($chaves | Select-Object -Unique)) {
+    if ((Get-ItemProperty $k -ErrorAction SilentlyContinue).'(default)' -ne $clsid) { continue }
+    $antes = (Get-ItemProperty $backup -ErrorAction SilentlyContinue).$k
+    if ($antes) { Set-ItemProperty $k -Name '(default)' -Value $antes }   # devolve a prévia que existia antes
+    else { Remove-Item $k -Force -ErrorAction SilentlyContinue }
 }
+Remove-Item 'HKCU:\Software\Visualizador3D' -Recurse -Force -ErrorAction SilentlyContinue
 Remove-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\PreviewHandlers' -Name $clsid -ErrorAction SilentlyContinue
 Remove-Item "HKCU:\Software\Classes\CLSID\$clsid" -Recurse -Force -ErrorAction SilentlyContinue
 
-$destino = Join-Path $env:LOCALAPPDATA 'Programs\Visualizador3D'
 Set-Location $env:TEMP
 Remove-Item $destino -Recurse -Force -ErrorAction SilentlyContinue
 Remove-Item (Join-Path $env:USERPROFILE 'AppData\LocalLow\Visualizador3D') -Recurse -Force -ErrorAction SilentlyContinue

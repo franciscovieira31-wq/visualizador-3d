@@ -50,11 +50,32 @@ New-Item -Path $ph -Force | Out-Null
 Set-ItemProperty $ph -Name $clsid -Value $nome
 
 $shellexPreview = '{8895b1c6-b41f-4c1c-a562-0d564250836f}'
+$backup = 'HKCU:\Software\Visualizador3D\Backup'
+New-Item -Path $backup -Force | Out-Null
+
+# Descobre os "tipos de arquivo" (ProgIDs) ligados a cada extensão: outros programas
+# (ex.: 3D Viewer) registram a prévia neles, e ela tem prioridade sobre a extensão.
+function ProgIds($e) {
+    $ids = @()
+    $uc = (Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts\$e\UserChoice" -ErrorAction SilentlyContinue).ProgId
+    if ($uc) { $ids += $uc }
+    $def = (Get-ItemProperty "Registry::HKEY_CLASSES_ROOT\$e" -ErrorAction SilentlyContinue).'(default)'
+    if ($def) { $ids += $def }
+    $owp = Get-Item "Registry::HKEY_CLASSES_ROOT\$e\OpenWithProgids" -ErrorAction SilentlyContinue
+    if ($owp) { $ids += $owp.GetValueNames() | Where-Object { $_ } }
+    $ids | Where-Object { $_ -and $_ -notmatch '[\\/]' } | Select-Object -Unique
+}
+
 foreach ($e in $exts) {
-    foreach ($raiz in "HKCU:\Software\Classes\$e", "HKCU:\Software\Classes\SystemFileAssociations\$e") {
+    $raizes = @("HKCU:\Software\Classes\$e", "HKCU:\Software\Classes\SystemFileAssociations\$e")
+    foreach ($id in (ProgIds $e)) { $raizes += "HKCU:\Software\Classes\$id" }
+    foreach ($raiz in $raizes) {
         $k = "$raiz\shellex\$shellexPreview"
+        $antes = (Get-ItemProperty $k -ErrorAction SilentlyContinue).'(default)'
+        if ($antes -and $antes -ne $clsid) { Set-ItemProperty $backup -Name $k -Value $antes }
         New-Item -Path $k -Force | Out-Null
         Set-ItemProperty $k -Name '(default)' -Value $clsid
+        Add-Content -Path (Join-Path $destino 'chaves.txt') -Value $k
     }
 }
 
