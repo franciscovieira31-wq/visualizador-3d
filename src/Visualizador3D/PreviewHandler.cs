@@ -210,7 +210,8 @@ namespace Visualizador3D
         {
             try
             {
-                var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Visualizador3D");
+                // LocalLow: única pasta em que o prevhost.exe (baixa integridade) consegue escrever
+                var dir = Path.Combine(Native.LocalAppDataLow(), "Visualizador3D");
                 Directory.CreateDirectory(dir);
                 var f = Path.Combine(dir, "log.txt");
                 if (File.Exists(f) && new FileInfo(f).Length > 200_000) File.Delete(f);
