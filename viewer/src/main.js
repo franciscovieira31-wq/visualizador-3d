@@ -2,21 +2,10 @@
 // Software proprietário: proibido copiar, modificar ou distribuir sem autorização. Veja LICENSE.
 
 // Visualizador 3D — motor de visualização (three.js)
-// Abre GLB, GLTF, STL, OBJ (+MTL), FBX, PLY, 3MF e DAE.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
-import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
-import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
-import { STLLoader } from 'three/examples/jsm/loaders/STLLoader.js';
-import { OBJLoader } from 'three/examples/jsm/loaders/OBJLoader.js';
-import { MTLLoader } from 'three/examples/jsm/loaders/MTLLoader.js';
-import { FBXLoader } from 'three/examples/jsm/loaders/FBXLoader.js';
-import { PLYLoader } from 'three/examples/jsm/loaders/PLYLoader.js';
-import { ThreeMFLoader } from 'three/examples/jsm/loaders/3MFLoader.js';
-import { ColladaLoader } from 'three/examples/jsm/loaders/ColladaLoader.js';
+import { criarLeitores, extOf, plyEhSplat, FORMATOS, TODOS } from './formatos.js';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -68,99 +57,40 @@ let home = null;
 
 // ---------- carregadores ----------
 const manager = new THREE.LoadingManager();
-const draco = new DRACOLoader(manager).setDecoderPath('libs/draco/');
-const ktx2 = new KTX2Loader(manager).setTranscoderPath('libs/basis/').detectSupport(renderer);
-const gltfLoader = new GLTFLoader(manager).setDRACOLoader(draco).setKTX2Loader(ktx2).setMeshoptDecoder(MeshoptDecoder);
-
-const defaultMaterial = () => new THREE.MeshStandardMaterial({ color: 0xb9c2cc, metalness: 0.15, roughness: 0.55 });
-
-function extOf(name) {
-  const m = /\.([a-z0-9]+)(?:$|\?)/i.exec(name || '');
-  return m ? m[1].toLowerCase() : '';
-}
-
-async function loadFromUrl(url, name) {
-  const ext = extOf(name || url);
-  switch (ext) {
-    case 'glb':
-    case 'gltf': {
-      const g = await gltfLoader.loadAsync(url);
-      return { object: g.scene || g.scenes[0], animations: g.animations };
-    }
-    case 'stl': {
-      const geo = await new STLLoader(manager).loadAsync(url);
-      geo.computeVertexNormals();
-      const mat = geo.hasColors
-        ? new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.1, roughness: 0.6 })
-        : defaultMaterial();
-      return { object: new THREE.Mesh(geo, mat), animations: [] };
-    }
-    case 'obj': {
-      const loader = new OBJLoader(manager);
-      const mtlUrl = url.replace(/\.obj(\?|$)/i, '.mtl$1');
-      try {
-        const res = await fetch(mtlUrl);
-        if (res.ok) {
-          const mtl = new MTLLoader(manager).parse(await res.text(), mtlUrl.substring(0, mtlUrl.lastIndexOf('/') + 1));
-          mtl.preload();
-          loader.setMaterials(mtl);
-        }
-      } catch (_) { /* sem .mtl */ }
-      const obj = await loader.loadAsync(url);
-      obj.traverse((o) => { if (o.isMesh && !o.material?.map && o.material?.name === '') o.material = defaultMaterial(); });
-      return { object: obj, animations: [] };
-    }
-    case 'fbx': {
-      const obj = await new FBXLoader(manager).loadAsync(url);
-      return { object: obj, animations: obj.animations || [] };
-    }
-    case 'ply': {
-      const geo = await new PLYLoader(manager).loadAsync(url);
-      if (geo.index || geo.attributes.normal) {
-        if (!geo.attributes.normal) geo.computeVertexNormals();
-        const mat = geo.attributes.color
-          ? new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7 })
-          : defaultMaterial();
-        return { object: new THREE.Mesh(geo, mat), animations: [] };
-      }
-      // nuvem de pontos
-      const mat = new THREE.PointsMaterial({ size: 0.01, vertexColors: !!geo.attributes.color, color: geo.attributes.color ? 0xffffff : 0xb9c2cc });
-      return { object: new THREE.Points(geo, mat), animations: [], points: true };
-    }
-    case '3mf': {
-      const obj = await new ThreeMFLoader(manager).loadAsync(url);
-      obj.rotation.x = -Math.PI / 2; // 3MF usa Z para cima
-      return { object: obj, animations: [] };
-    }
-    case 'dae': {
-      const c = await new ColladaLoader(manager).loadAsync(url);
-      return { object: c.scene, animations: c.scene.animations || [] };
-    }
-    default:
-      throw new Error('Formato não suportado: .' + (ext || '?'));
-  }
-}
+const carregar = criarLeitores(renderer, manager);
+let modo = null; // modo especial (splat) quando ativo
 
 // ---------- montagem do modelo na cena ----------
-function clearModel() {
+let ultimo = null;
+let virarPassos = 0;
+
+function clearModel(dispose = true) {
   if (!model) return;
   scene.remove(model);
-  model.traverse((o) => {
-    o.geometry?.dispose?.();
-    const mats = Array.isArray(o.material) ? o.material : [o.material];
-    mats.forEach((m) => m?.dispose?.());
-  });
+  if (dispose) {
+    model.traverse((o) => {
+      o.geometry?.dispose?.();
+      const mats = Array.isArray(o.material) ? o.material : [o.material];
+      mats.forEach((m) => m?.dispose?.());
+    });
+  }
+  // solta o objeto original para poder ser reposicionado
+  if (!dispose && ultimo) ultimo.object.parent?.remove(ultimo.object);
   model = null;
   mixer = null;
 }
 
-function placeModel(result) {
-  clearModel();
+function placeModel(result, reaproveitar = false) {
+  clearModel(!reaproveitar);
   const wrapper = new THREE.Group();
-  wrapper.add(result.object);
+  const giro = new THREE.Group(); // recebe as rotações do botão "endireitar"
+  giro.rotation.x = virarPassos * (Math.PI / 2);
+  giro.add(result.object);
+  wrapper.add(giro);
   model = wrapper;
+  ultimo = result;
 
-  let tris = 0, meshes = 0, verts = 0;
+  let tris = 0, meshes = 0, verts = 0, linhas = 0;
   model.traverse((o) => {
     if (o.isMesh) {
       meshes++;
@@ -172,6 +102,8 @@ function placeModel(result) {
       verts += g.attributes.position.count;
     } else if (o.isPoints) {
       verts += o.geometry.attributes.position.count;
+    } else if (o.isLine) {
+      linhas += o.geometry.attributes.position.count;
     }
   });
 
@@ -180,13 +112,11 @@ function placeModel(result) {
   const box = new THREE.Box3().setFromObject(model);
   const size = box.getSize(new THREE.Vector3());
   const center = box.getCenter(new THREE.Vector3());
-  result.object.position.sub(new THREE.Vector3(center.x, box.min.y, center.z));
+  giro.position.sub(new THREE.Vector3(center.x, box.min.y, center.z));
   scene.add(model);
 
   const radius = Math.max(size.length() / 2, 1e-4);
-  if (result.points) {
-    model.traverse((o) => { if (o.isPoints) o.material.size = radius / 250; });
-  }
+  model.traverse((o) => { if (o.isPoints && o.material.sizeAttenuation !== false) o.material.size = radius / 300; });
 
   // chão, grade e sombra proporcionais
   ground.scale.setScalar(radius * 8);
@@ -211,8 +141,10 @@ function placeModel(result) {
   camera.near = radius / 100;
   camera.far = radius * 100;
   camera.updateProjectionMatrix();
-  const fov = THREE.MathUtils.degToRad(camera.fov);
-  const dist = radius / Math.sin(fov / 2) * 1.15;
+  resize();
+  const vfov = THREE.MathUtils.degToRad(camera.fov);
+  const hfov = 2 * Math.atan(Math.tan(vfov / 2) * camera.aspect);
+  const dist = radius / Math.sin(Math.min(vfov, hfov) / 2) * 1.1;
   const target = new THREE.Vector3(0, size.y / 2, 0);
   const dir = new THREE.Vector3(1, 0.55, 1.25).normalize();
   home = { pos: target.clone().add(dir.multiplyScalar(dist)), target };
@@ -231,11 +163,13 @@ function placeModel(result) {
 
   applyWireframe();
 
-  const fmt = (v) => v >= 1e6 ? (v / 1e6).toFixed(1) + ' mi' : v >= 1e3 ? (v / 1e3).toFixed(1) + ' mil' : String(v);
-  const dims = [size.x, size.y, size.z].map((v) => v.toPrecision(3)).join(' × ');
+  const num = (v) => v.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+  const fmt = (v) => v >= 1e6 ? num(v / 1e6) + ' mi' : v >= 1e3 ? num(v / 1e3) + ' mil' : String(v);
+  const dims = [size.x, size.y, size.z].map((v) => v.toLocaleString('pt-BR', { maximumSignificantDigits: 3 })).join(' × ');
   const parts = [];
   if (tris) parts.push(fmt(tris) + ' triângulos');
   else if (verts) parts.push(fmt(verts) + ' pontos');
+  else if (linhas) parts.push(fmt(linhas) + ' pontos de trajeto');
   if (meshes > 1) parts.push(meshes + ' partes');
   if (anims.length) parts.push(anims.length + (anims.length > 1 ? ' animações' : ' animação'));
   parts.push(dims);
@@ -274,8 +208,19 @@ function loadPrefs() {
   try { return Object.assign(def, JSON.parse(localStorage.getItem('v3d-prefs') || '{}')); } catch (_) { return def; }
 }
 
-$('btnGiro').onclick = () => { prefs.giro = controls.autoRotate = !controls.autoRotate; setActive('btnGiro', prefs.giro); savePrefs(); };
-$('btnCentro').onclick = resetView;
+$('btnGiro').onclick = () => {
+  prefs.giro = controls.autoRotate = !controls.autoRotate;
+  modo?.setGiro(prefs.giro);
+  setActive('btnGiro', prefs.giro);
+  savePrefs();
+};
+$('btnCentro').onclick = () => (modo ? modo.resetView() : resetView());
+$('btnVirar').onclick = () => {
+  if (modo) return modo.virar();
+  if (!ultimo) return;
+  virarPassos = (virarPassos + 1) % 4;
+  placeModel(ultimo, true);
+};
 $('btnMalha').onclick = () => { wireframe = !wireframe; applyWireframe(); setActive('btnMalha', wireframe); };
 $('btnGrade').onclick = () => { prefs.grade = !prefs.grade; if (grid) grid.visible = prefs.grade; setActive('btnGrade', prefs.grade); savePrefs(); };
 $('btnTema').onclick = () => { prefs.tema = prefs.tema === 'escuro' ? 'claro' : 'escuro'; applyTheme(); savePrefs(); };
@@ -284,7 +229,7 @@ $('btnAnim').onclick = () => {
   mixer.timeScale = mixer.timeScale ? 0 : 1;
   setActive('btnAnim', mixer.timeScale !== 0);
 };
-canvas.addEventListener('dblclick', resetView);
+canvas.addEventListener('dblclick', () => (modo ? modo.resetView() : resetView()));
 
 setActive('btnGiro', prefs.giro);
 setActive('btnGrade', prefs.grade);
@@ -302,17 +247,41 @@ manager.onProgress = (_u, loaded, total) => {
 };
 
 async function open(url, name) {
-  $('nome').textContent = name || decodeURIComponent(url.split('/').pop().split('?')[0]);
+  name = name || decodeURIComponent(url.split('/').pop().split(/[?#]/)[0]);
+  const ext = extOf(name);
+  $('nome').textContent = name;
   $('detalhes').textContent = '';
   showStatus('Carregando…');
   try {
-    const result = await loadFromUrl(url, name);
-    placeModel(result);
+    let buffer = null;
+    if (ext === 'ply') buffer = await (await fetch(url)).arrayBuffer();
+    if (FORMATOS.splat.includes(ext) || (ext === 'ply' && plyEhSplat(buffer))) {
+      await abrirModoSplat(url, ext, buffer);
+    } else {
+      const result = await carregar(url, name, buffer);
+      placeModel(result);
+    }
     showStatus('');
   } catch (e) {
     console.error(e);
     showStatus('Não foi possível abrir este arquivo.\n' + (e && e.message ? e.message : ''), true);
   }
+}
+
+async function abrirModoSplat(url, ext, buffer) {
+  clearModel();
+  ativo = false;
+  renderer.setAnimationLoop(null);
+  // o WebGPU precisa de um canvas próprio
+  const novo = document.createElement('canvas');
+  novo.id = 'cena';
+  novo.tabIndex = 0;
+  canvas.replaceWith(novo);
+  novo.addEventListener('dblclick', () => modo?.resetView());
+  ['btnMalha', 'btnGrade', 'btnAnim', 'btnTema'].forEach((id) => { $(id).hidden = id !== 'btnTema'; });
+  const { abrirSplat } = await import('./splat.js');
+  modo = await abrirSplat({ canvas: novo, url, ext, buffer, autoGiro: prefs.giro });
+  $('detalhes').textContent = modo.detalhes;
 }
 
 // abrir arrastando um arquivo (modo navegador / teste)
@@ -326,7 +295,7 @@ window.addEventListener('drop', (e) => {
     const base = decodeURIComponent(u.split('/').pop());
     return map.get(base) || u;
   });
-  const main = files.find((f) => /\.(glb|gltf|stl|obj|fbx|ply|3mf|dae)$/i.test(f.name)) || files[0];
+  const main = files.find((f) => TODOS.includes(extOf(f.name))) || files[0];
   open(map.get(main.name) + '#' + main.name, main.name);
 });
 
@@ -340,8 +309,9 @@ function resize() {
   }
 }
 
+let ativo = true;
 renderer.setAnimationLoop(() => {
-  if (document.hidden) return;
+  if (!ativo || document.hidden) return;
   resize();
   const dt = clock.getDelta();
   if (mixer) mixer.update(dt);
@@ -354,4 +324,4 @@ window.visualizador3D = { open, resetView };
 
 const src = params.get('src');
 if (src) open(src, params.get('name') || undefined);
-else showStatus('Arraste um arquivo 3D para cá\n(GLB, GLTF, STL, OBJ, FBX, PLY, 3MF, DAE)');
+else showStatus('Arraste um arquivo 3D para cá\n(' + TODOS.map((e) => e.toUpperCase()).join(', ') + ')');

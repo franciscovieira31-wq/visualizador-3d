@@ -8,7 +8,9 @@ clique UMA vez no arquivo e o modelo aparece do lado direito, girando.
 Arraste com o mouse para girar, roda do mouse para zoom, botão direito
 para mover. Dois cliques no modelo voltam à posição inicial.
 
-Formatos: GLB, GLTF, STL, OBJ (+MTL), FBX, PLY, 3MF, DAE.
+Formatos (34): GLB, GLTF, FBX, OBJ, DAE, KMZ, 3DS, LWO, VRML/WRL, VOX,
+USDZ, USD, USDA, USDC, STL, 3MF, AMF, G-code (GCODE/GCO), STEP/STP,
+IGES/IGS, BREP, Rhino 3DM, IFC, PLY, PCD, XYZ, SPLAT, KSPLAT e SPZ.
 
 INSTALAR
 1. Extraia o ZIP inteiro.
@@ -28,4 +30,5 @@ Dê dois cliques em "desinstalar.cmd" (fica em
 %LOCALAPPDATA%\Programs\Visualizador3D).
 
 Barra de botões (embaixo do modelo):
-  girar sozinho · centralizar · ver malha · grade do chão · animação · fundo claro/escuro
+  girar sozinho · centralizar · endireitar (90°) · ver malha · grade do chão ·
+  animação · fundo claro/escuro

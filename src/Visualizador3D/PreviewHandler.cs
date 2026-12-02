@@ -14,7 +14,7 @@ using Microsoft.Web.WebView2.WinForms;
 namespace Visualizador3D
 {
     /// <summary>
-    /// Previsualizador do Explorador de Arquivos: mostra modelos 3D (GLB, GLTF, STL, OBJ, FBX, PLY, 3MF, DAE)
+    /// Previsualizador do Explorador de Arquivos: mostra modelos 3D (34 formatos: GLB, FBX, STL, STEP, IFC, USDZ, splats...)
     /// no painel de visualização, com rotação pelo mouse.
     /// </summary>
     [ComVisible(true)]

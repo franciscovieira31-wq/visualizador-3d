@@ -4,7 +4,16 @@
 
 Prévia 3D no **painel de visualização do Explorador de Arquivos do Windows**. Clique **uma vez** num arquivo 3D e o modelo aparece do lado direito, girando. Dá para rodar, aproximar e mover com o mouse, sem abrir nenhum programa.
 
-**Formatos:** GLB, GLTF, STL, OBJ (+MTL), FBX, PLY, 3MF, DAE. Também abre GLB comprimido com Draco, Meshopt e texturas KTX2.
+**Formatos (34):**
+- **Modelos e jogos:** GLB, GLTF, FBX, OBJ (+MTL), DAE, KMZ, 3DS, LWO, VRML/WRL, VOX (MagicaVoxel)
+- **Apple / AR:** USDZ, USD, USDA, USDC
+- **Impressão 3D:** STL, 3MF, AMF, G-code (.gcode, .gco)
+- **Engenharia (CAD):** STEP/STP, IGES/IGS, BREP, Rhino 3DM
+- **Arquitetura (BIM):** IFC
+- **Scanner / nuvem de pontos:** PLY, PCD, XYZ
+- **Gaussian splatting (fotorrealista):** SPLAT, KSPLAT, SPZ e PLY de splat
+
+GLB comprimido com Draco/Meshopt e texturas KTX2 também abrem. Os leitores mais pesados (CAD, IFC, Rhino, splat) só carregam quando você abre um arquivo daquele tipo, para a prévia continuar rápida.
 
 ## Como instalar
 
@@ -24,7 +33,7 @@ Para remover, use o `desinstalar.cmd` que fica em `%LOCALAPPDATA%\Programs\Visua
 | Mover | arrastar com o botão direito |
 | Voltar ao início | dois cliques no modelo |
 
-A barra de botões embaixo tem: girar sozinho, centralizar, ver malha (wireframe), grade do chão, tocar/pausar animação e fundo claro/escuro.
+A barra de botões embaixo tem: girar sozinho, centralizar, **endireitar** (gira 90° quando o modelo vem deitado), ver malha (wireframe), grade do chão, tocar/pausar animação e fundo claro/escuro.
 
 ## Como funciona
 

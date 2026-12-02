@@ -3,7 +3,7 @@
 $ErrorActionPreference = 'Stop'
 $clsid   = '{96af3bea-6c7d-4126-8ea1-a347e5b20d2f}'
 $nome    = 'Visualizador 3D'
-$exts    = '.glb', '.gltf', '.stl', '.obj', '.fbx', '.ply', '.3mf', '.dae'
+$exts    = '.glb', '.gltf', '.stl', '.obj', '.fbx', '.ply', '.3mf', '.dae', '.kmz', '.usdz', '.usd', '.usda', '.usdc', '.3ds', '.wrl', '.vrml', '.3dm', '.amf', '.lwo', '.vox', '.pcd', '.xyz', '.gcode', '.gco', '.step', '.stp', '.iges', '.igs', '.brep', '.brp', '.ifc', '.splat', '.ksplat', '.spz'
 $pacote  = Split-Path -Parent $PSScriptRoot
 $origem  = Join-Path $pacote 'programa'
 $destino = Join-Path $env:LOCALAPPDATA 'Programs\Visualizador3D'

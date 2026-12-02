@@ -20,3 +20,17 @@ licença, e os avisos exigidos são mantidos junto com o programa.
 
 4) Basis Universal — Copyright © Binomial LLC. Licença Apache 2.0.
    https://github.com/BinomialLLC/basis_universal
+
+5) rhino3dm (leitor de arquivos .3dm) — Copyright © Robert McNeel & Associates.
+   Licença MIT. https://github.com/mcneel/rhino3dm
+
+6) occt-import-js e Open CASCADE Technology (leitor de STEP, IGES e BREP)
+   occt-import-js — Copyright © Viktor Kovacs. Open CASCADE Technology —
+   Copyright © Open CASCADE SAS. Licença LGPL 2.1 (com exceção OCCT).
+   Incluídos sem modificação, como arquivos separados (programa/viewer/libs/occt),
+   com os textos das licenças. Podem ser substituídos por outras versões.
+   https://github.com/kovacsv/occt-import-js
+
+7) web-ifc (leitor de arquivos .ifc) — Copyright © ThatOpen Company.
+   Licença MPL 2.0. Texto em programa/viewer/libs/ifc/LICENSE.md.
+   https://github.com/ThatOpen/engine_web-ifc
