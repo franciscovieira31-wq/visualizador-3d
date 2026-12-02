@@ -1,0 +1,7 @@
+node_modules/
+viewer/dist/
+bin/
+obj/
+out/
+pacote/
+*.zip

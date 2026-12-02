@@ -1,0 +1,11 @@
+import { build } from 'esbuild';
+import { cpSync, mkdirSync, rmSync } from 'fs';
+const out = 'dist';
+rmSync(out, { recursive: true, force: true });
+mkdirSync(out + '/libs', { recursive: true });
+await build({ entryPoints: ['src/main.js'], bundle: true, minify: true, format: 'esm', target: 'chrome100', outfile: out + '/viewer.js', legalComments: 'linked' });
+cpSync('src/viewer.html', out + '/viewer.html');
+cpSync('node_modules/three/examples/jsm/libs/draco/gltf', out + '/libs/draco', { recursive: true });
+cpSync('node_modules/three/examples/jsm/libs/basis', out + '/libs/basis', { recursive: true });
+cpSync('node_modules/three/LICENSE', out + '/LICENSE-three.txt');
+console.log('ok');

@@ -1,0 +1,59 @@
+name: Gerar instalador
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Visualizador (three.js)
+        working-directory: viewer
+        run: |
+          npm ci
+          node build.mjs
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Previsualizador (C#)
+        run: dotnet build src/Visualizador3D/Visualizador3D.csproj -c Release -o out
+
+      - name: Montar pacote
+        shell: pwsh
+        run: |
+          $p = 'pacote/Visualizador3D'
+          New-Item -ItemType Directory -Force "$p/programa/viewer", "$p/instalador" | Out-Null
+          Copy-Item out/Visualizador3D.dll, out/Microsoft.Web.WebView2.Core.dll, out/Microsoft.Web.WebView2.WinForms.dll "$p/programa/"
+          $loader = Get-ChildItem "$env:USERPROFILE/.nuget/packages/microsoft.web.webview2" -Recurse -Filter WebView2Loader.dll | Where-Object { $_.FullName -match 'win-x64' } | Select-Object -First 1
+          Copy-Item $loader.FullName "$p/programa/"
+          Copy-Item viewer/dist/* "$p/programa/viewer/" -Recurse
+          Copy-Item instalador/*.ps1 "$p/instalador/"
+          Copy-Item instalar.cmd, desinstalar.cmd, LEIA-ME.txt $p
+          Compress-Archive -Path $p -DestinationPath Visualizador3D.zip -Force
+          Get-ChildItem $p -Recurse | Select-Object FullName, Length
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Visualizador3D
+          path: Visualizador3D.zip
+
+      - name: Publicar versão
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          gh release delete ultima-versao --yes --cleanup-tag 2>$null
+          gh release create ultima-versao Visualizador3D.zip --title "Visualizador 3D (última versão)" --notes "Baixe o Visualizador3D.zip, extraia e dê dois cliques em instalar.cmd." --latest

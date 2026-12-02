@@ -1,0 +1,29 @@
+VISUALIZADOR 3D
+===============
+
+Mostra modelos 3D no painel de visualização do Explorador de Arquivos:
+clique UMA vez no arquivo e o modelo aparece do lado direito, girando.
+Arraste com o mouse para girar, roda do mouse para zoom, botão direito
+para mover. Dois cliques no modelo voltam à posição inicial.
+
+Formatos: GLB, GLTF, STL, OBJ (+MTL), FBX, PLY, 3MF, DAE.
+
+INSTALAR
+1. Extraia o ZIP inteiro.
+2. Dê dois cliques em "instalar.cmd". Não precisa de administrador.
+3. No Explorador, ligue o painel: Visualizar > Mostrar > Painel de visualização (ou Alt+P).
+4. Clique uma vez num arquivo 3D.
+
+Se a prévia não aparecer na hora, feche e abra o Explorador de novo.
+
+Se aparecer a mensagem "O arquivo que você está tentando visualizar pode
+prejudicar o computador": clique com o botão direito no arquivo >
+Propriedades > marque "Desbloquear" > OK. (O Windows bloqueia a prévia
+de arquivos baixados da internet.)
+
+DESINSTALAR
+Dê dois cliques em "desinstalar.cmd" (fica em
+%LOCALAPPDATA%\Programs\Visualizador3D).
+
+Barra de botões (embaixo do modelo):
+  girar sozinho · centralizar · ver malha · grade do chão · animação · fundo claro/escuro
