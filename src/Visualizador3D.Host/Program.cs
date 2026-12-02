@@ -62,7 +62,7 @@ namespace Visualizador3D
             ShowInTaskbar = false;
             StartPosition = FormStartPosition.Manual;
             BackColor = Fundo;
-            Bounds = rect.Width > 0 && rect.Height > 0 ? rect : new Rectangle(0, 0, 10, 10);
+            Bounds = new Rectangle(-32000, -32000, Math.Max(rect.Width, 10), Math.Max(rect.Height, 10));
 
             _msg = new Label
             {
@@ -82,32 +82,78 @@ namespace Visualizador3D
             _vigia.Tick += (s, e) =>
             {
                 if (!Native.IsWindow(_parent)) { Close(); return; }
-                if (Native.GetClientRect(_parent, out var r))
-                {
-                    var alvo = new Rectangle(0, 0, r.Right - r.Left, r.Bottom - r.Top);
-                    if (alvo.Width > 0 && alvo.Height > 0 && Bounds != alvo) Bounds = alvo;
-                }
+                if (!_encaixada) { if (_tentativas < 50) Encaixar(); else Close(); return; }
+                Ajustar();
             };
             _vigia.Start();
         }
 
-        // Cria a janela já como "filha" do painel de visualização.
+        private bool _encaixada;
+        private int _tentativas;
+
+        // A janela nasce escondida e sem "pai"; depois é encaixada no painel com SetParent.
+        // (Criar já como filha de uma janela do Explorador falha às vezes com "Erro ao criar identificador de janela".)
         protected override CreateParams CreateParams
         {
             get
             {
-                const int WS_CHILD = 0x40000000, WS_VISIBLE = 0x10000000, WS_CLIPCHILDREN = 0x02000000, WS_CLIPSIBLINGS = 0x04000000;
+                const int WS_POPUP = unchecked((int)0x80000000), WS_CLIPCHILDREN = 0x02000000;
+                const int WS_EX_TOOLWINDOW = 0x80, WS_EX_NOPARENTNOTIFY = 0x4;
                 var cp = base.CreateParams;
-                cp.Style = WS_CHILD | WS_VISIBLE | WS_CLIPCHILDREN | WS_CLIPSIBLINGS;
-                cp.ExStyle = 0;
-                cp.Parent = _parent;
+                cp.Style = WS_POPUP | WS_CLIPCHILDREN;
+                cp.ExStyle = WS_EX_TOOLWINDOW | WS_EX_NOPARENTNOTIFY;
+                cp.Parent = IntPtr.Zero;
                 return cp;
             }
         }
 
-        protected override async void OnShown(EventArgs e)
+        protected override void SetVisibleCore(bool value)
         {
-            base.OnShown(e);
+            // só aparece depois de encaixada no painel
+            if (value && !_encaixada)
+            {
+                var _ = Handle; // garante que a janela existe
+                Encaixar();
+                if (!_encaixada) { base.SetVisibleCore(false); return; }
+            }
+            base.SetVisibleCore(value);
+        }
+
+        private void Encaixar()
+        {
+            if (_encaixada || !IsHandleCreated) return;
+            _tentativas++;
+            const int GWL_STYLE = -16;
+            const long WS_CHILD = 0x40000000, WS_VISIBLE = 0x10000000, WS_CLIPCHILDREN = 0x02000000, WS_CLIPSIBLINGS = 0x04000000;
+            Native.SetWindowLongPtr(Handle, GWL_STYLE, new IntPtr(WS_CHILD | WS_VISIBLE | WS_CLIPCHILDREN | WS_CLIPSIBLINGS));
+            if (Native.SetParent(Handle, _parent) == IntPtr.Zero)
+            {
+                var err = System.Runtime.InteropServices.Marshal.GetLastWin32Error();
+                Program.Log("SetParent falhou (tentativa " + _tentativas + ", erro " + err + ")");
+                return; // o vigia tenta de novo
+            }
+            _encaixada = true;
+            Program.Log("Encaixada no painel (tentativa " + _tentativas + ")");
+            Ajustar();
+            if (!Visible) BeginInvoke(new Action(() => Visible = true));
+            Shown_Primeira();
+        }
+
+        private void Ajustar()
+        {
+            if (Native.GetClientRect(_parent, out var r))
+            {
+                var alvo = new Rectangle(0, 0, r.Right - r.Left, r.Bottom - r.Top);
+                if (alvo.Width > 0 && alvo.Height > 0)
+                    Native.SetWindowPos(Handle, IntPtr.Zero, 0, 0, alvo.Width, alvo.Height, Native.SWP_NOZORDER | Native.SWP_NOACTIVATE | Native.SWP_SHOWWINDOW);
+            }
+        }
+
+        private bool _abriu;
+        private async void Shown_Primeira()
+        {
+            if (_abriu) return;
+            _abriu = true;
             try { await AbrirAsync(); }
             catch (Exception ex)
             {
