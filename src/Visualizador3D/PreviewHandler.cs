@@ -6,6 +6,7 @@ using System.Drawing;
 using System.IO;
 using System.Reflection;
 using System.Runtime.InteropServices;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using Microsoft.Web.WebView2.Core;
@@ -24,7 +25,8 @@ namespace Visualizador3D
     public sealed class PreviewHandler : IPreviewHandler, IInitializeWithFile, IObjectWithSite, IOleWindow
     {
         public const string ClsId = "96af3bea-6c7d-4126-8ea1-a347e5b20d2f";
-        private const string Host = "v3d.example";
+        private const string AppHost = "app.visualizador3d.example";
+        private const string ModelHost = "modelo.visualizador3d.example";
         private const uint S_OK = 0, S_FALSE = 1;
 
         private static readonly string InstallDir = Path.GetDirectoryName(new Uri(typeof(PreviewHandler).Assembly.CodeBase).LocalPath);
@@ -70,6 +72,10 @@ namespace Visualizador3D
 
         public void DoPreview()
         {
+            // O prevhost.exe não instala um contexto de sincronização: sem isto, o "await" voltaria
+            // em outra thread e o WebView2 falharia em silêncio (painel escuro e vazio).
+            if (!(SynchronizationContext.Current is WindowsFormsSynchronizationContext))
+                SynchronizationContext.SetSynchronizationContext(new WindowsFormsSynchronizationContext());
             if (_host == null)
             {
                 _host = new Panel { BackColor = Color.FromArgb(28, 31, 38) };
@@ -78,6 +84,7 @@ namespace Visualizador3D
                 _host.Bounds = _bounds;
                 _host.Visible = true;
             }
+            ShowMessage("Carregando prévia 3D…");
             _ = ShowAsync();
         }
 
@@ -85,6 +92,7 @@ namespace Visualizador3D
         {
             try { _web?.Dispose(); } catch { }
             try { _host?.Dispose(); } catch { }
+            _msg = null;
             _web = null;
             _host = null;
             _filePath = null;
@@ -139,17 +147,24 @@ namespace Visualizador3D
                 var viewerDir = Path.Combine(InstallDir, "viewer");
                 var modelDir = Path.GetDirectoryName(file);
 
-                core.AddWebResourceRequestedFilter("https://" + Host + "/*", CoreWebView2WebResourceContext.All);
-                core.WebResourceRequested += (o, e) => e.Response = Serve(env, e.Request.Uri, viewerDir, modelDir);
+                // Duas "pastas virtuais": o visualizador e a pasta do arquivo aberto (só leitura).
+                core.SetVirtualHostNameToFolderMapping(AppHost, viewerDir, CoreWebView2HostResourceAccessKind.Allow);
+                core.SetVirtualHostNameToFolderMapping(ModelHost, modelDir, CoreWebView2HostResourceAccessKind.Allow);
                 core.NavigationStarting += (o, e) =>
                 {
-                    if (!e.Uri.StartsWith("https://" + Host + "/app/", StringComparison.OrdinalIgnoreCase)) e.Cancel = true;
+                    if (!e.Uri.StartsWith("https://" + AppHost + "/", StringComparison.OrdinalIgnoreCase)) e.Cancel = true;
                 };
+                core.NavigationCompleted += (o, e) =>
+                {
+                    if (e.IsSuccess) RemoveMessage();
+                    else ShowMessage("Não foi possível abrir a prévia 3D (" + e.WebErrorStatus + ").");
+                };
+                core.ProcessFailed += (o, e) => ShowMessage("A prévia 3D parou (" + e.ProcessFailedKind + "). Clique no arquivo de novo.");
                 core.NewWindowRequested += (o, e) => e.Handled = true;
 
                 var name = Path.GetFileName(file);
-                var src = "https://" + Host + "/m/" + Uri.EscapeDataString(name);
-                var url = "https://" + Host + "/app/viewer.html?src=" + Uri.EscapeDataString(src)
+                var src = "https://" + ModelHost + "/" + Uri.EscapeDataString(name);
+                var url = "https://" + AppHost + "/viewer.html?src=" + Uri.EscapeDataString(src)
                           + "&name=" + Uri.EscapeDataString(name)
                           + "&tema=" + (WindowsUsesLightTheme() ? "claro" : "escuro");
                 core.Navigate(url);
@@ -157,57 +172,6 @@ namespace Visualizador3D
             catch (Exception ex)
             {
                 ShowError(ex);
-            }
-        }
-
-        private static CoreWebView2WebResourceResponse Serve(CoreWebView2Environment env, string requestUri, string viewerDir, string modelDir)
-        {
-            try
-            {
-                var uri = new Uri(requestUri);
-                var path = Uri.UnescapeDataString(uri.AbsolutePath);
-                string root, rel;
-                if (path.StartsWith("/app/", StringComparison.Ordinal)) { root = viewerDir; rel = path.Substring(5); }
-                else if (path.StartsWith("/m/", StringComparison.Ordinal)) { root = modelDir; rel = path.Substring(3); }
-                else return NotFound(env);
-
-                var rootFull = Path.GetFullPath(root).TrimEnd('\\') + "\\";
-                var full = Path.GetFullPath(Path.Combine(rootFull, rel.Replace('/', '\\')));
-                if (!full.StartsWith(rootFull, StringComparison.OrdinalIgnoreCase) || !File.Exists(full)) return NotFound(env);
-
-                var stream = new FileStream(full, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-                var headers = "Content-Type: " + MimeOf(full) + "\r\nAccess-Control-Allow-Origin: *\r\nCache-Control: no-store";
-                return env.CreateWebResourceResponse(stream, 200, "OK", headers);
-            }
-            catch
-            {
-                return NotFound(env);
-            }
-        }
-
-        private static CoreWebView2WebResourceResponse NotFound(CoreWebView2Environment env) =>
-            env.CreateWebResourceResponse(null, 404, "Not Found", "Content-Type: text/plain");
-
-        private static string MimeOf(string path)
-        {
-            switch (Path.GetExtension(path).ToLowerInvariant())
-            {
-                case ".html": return "text/html; charset=utf-8";
-                case ".js": return "text/javascript; charset=utf-8";
-                case ".wasm": return "application/wasm";
-                case ".json":
-                case ".gltf": return "model/gltf+json";
-                case ".glb": return "model/gltf-binary";
-                case ".png": return "image/png";
-                case ".jpg":
-                case ".jpeg": return "image/jpeg";
-                case ".webp": return "image/webp";
-                case ".ktx2": return "image/ktx2";
-                case ".mtl":
-                case ".obj":
-                case ".dae":
-                case ".txt": return "text/plain; charset=utf-8";
-                default: return "application/octet-stream";
             }
         }
 
@@ -221,22 +185,42 @@ namespace Visualizador3D
             catch { return false; }
         }
 
+        private Label _msg;
+
+        private void OnUi(Action a)
+        {
+            var h = _host;
+            if (h == null || h.IsDisposed) return;
+            if (h.InvokeRequired) { try { h.BeginInvoke(a); } catch { } }
+            else a();
+        }
+
+        private void ShowMessage(string text) => OnUi(() =>
+        {
+            if (_msg == null)
+            {
+                _msg = new Label
+                {
+                    Dock = DockStyle.Fill,
+                    TextAlign = ContentAlignment.MiddleCenter,
+                    ForeColor = Color.Gainsboro,
+                    BackColor = Color.FromArgb(28, 31, 38),
+                    Font = new Font("Segoe UI", 9f),
+                };
+                _host.Controls.Add(_msg);
+            }
+            _msg.Text = text;
+            _msg.Visible = true;
+            _msg.BringToFront();
+        });
+
+        private void RemoveMessage() => OnUi(() => { if (_msg != null) _msg.Visible = false; });
+
         private void ShowError(Exception ex)
         {
-            if (_host == null) return;
-            var msg = ex is WebView2RuntimeNotFoundException
+            ShowMessage(ex is WebView2RuntimeNotFoundException
                 ? "Para mostrar o 3D é preciso o \"Microsoft Edge WebView2 Runtime\".\nBaixe em: go.microsoft.com/fwlink/p/?LinkId=2124703"
-                : "Não foi possível mostrar a prévia 3D.\n" + ex.Message;
-            _host.Controls.Clear();
-            _host.Controls.Add(new Label
-            {
-                Text = msg,
-                Dock = DockStyle.Fill,
-                TextAlign = ContentAlignment.MiddleCenter,
-                ForeColor = Color.Gainsboro,
-                BackColor = Color.FromArgb(28, 31, 38),
-                Font = new Font("Segoe UI", 9f)
-            });
+                : "Não foi possível mostrar a prévia 3D.\n" + ex.GetType().Name + ": " + ex.Message);
         }
     }
 }
