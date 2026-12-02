@@ -7,6 +7,13 @@ using System.Runtime.InteropServices;
 
 namespace Visualizador3D
 {
+    [StructLayout(LayoutKind.Sequential)]
+    public struct RECT
+    {
+        public int Left, Top, Right, Bottom;
+        public System.Drawing.Rectangle ToRectangle() => System.Drawing.Rectangle.FromLTRB(Left, Top, Right, Bottom);
+    }
+
     internal static class Native
     {
         [DllImport("user32.dll")] public static extern IntPtr SetParent(IntPtr child, IntPtr parent);
